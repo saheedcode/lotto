@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lotto Game</title>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #0f172a;
+      color: white;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+
+    .container {
+      background: #1e293b;
+      padding: 20px;
+      width: 350px;
+      border-radius: 10px;
+      text-align: center;
+    }
+
+    .balance-bar {
+      background: #0a7d3b;
+      padding: 12px;
+      border-radius: 8px;
+      font-size: 18px;
+      margin-bottom: 15px;
+    }
+
+    #numbers {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 5px;
+      margin: 15px 0;
+    }
+
+    .number {
+      background: #334155;
+      padding: 10px;
+      cursor: pointer;
+      border-radius: 5px;
+    }
+
+    .number.selected {
+      background: #22c55e;
+    }
+
+    input {
+      padding: 10px;
+      width: 100%;
+      margin-bottom: 10px;
+      border-radius: 5px;
+      border: none;
+    }
+
+    button {
+      padding: 10px;
+      width: 100%;
+      border: none;
+      border-radius: 5px;
+      background: #facc15;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    #result {
+      margin-top: 15px;
+      font-size: 18px;
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="container">
+
+  <div class="balance-bar">
+    💰 Balance: ₦<span id="balance"></span>
+  </div>
+
+  <h2>🎰 Lotto Game</h2>
+  <p>Select <b>6 numbers</b> (1–49)</p>
+
+  <div id="numbers"></div>
+
+  <input type="number" id="stake" placeholder="Enter stake amount">
+  <button id="playBtn">Play Lotto</button>
+
+  <p><b>Your Numbers:</b> <span id="userNumbers"></span></p>
+  <p><b>Winning Numbers:</b> <span id="winningNumbers"></span></p>
+
+  <div id="result"></div>
+</div>
+
+<script>
+ 
+const numbersDiv = document.getElementById("numbers");
+const playBtn = document.getElementById("playBtn");
+const userNumbersText = document.getElementById("userNumbers");
+const winningNumbersText = document.getElementById("winningNumbers");
+const resultText = document.getElementById("result");
+const stakeInput = document.getElementById("stake");
+const balanceEl = document.getElementById("balance");
+
+const START_BALANCE = 8000;
+let selectedNumbers = [];
+
+
+
+if (localStorage.getItem("balance") <= 0) {
+  localStorage.setItem("balance", START_BALANCE);
+}
+
+// Load balance
+let balance = localStorage.getItem("balance")
+  ? Number(localStorage.getItem("balance"))
+  : START_BALANCE;
+
+updateBalance();
+
+// Create numbers 1–49
+for (let i = 1; i <= 49; i++) {
+  const div = document.createElement("div");
+  div.textContent = i;
+  div.classList.add("number");
+
+  div.addEventListener("click", () => {
+    if (selectedNumbers.includes(i)) {
+      selectedNumbers = selectedNumbers.filter(n => n !== i);
+      div.classList.remove("selected");
+    } else if (selectedNumbers.length < 6) {
+      selectedNumbers.push(i);
+      div.classList.add("selected");
+    }
+  });
+
+  numbersDiv.appendChild(div);
+}
+
+playBtn.addEventListener("click", playLotto);
+
+function playLotto() {
+  const stake = Number(stakeInput.value);
+
+  if (selectedNumbers.length !== 6) {
+    alert("Select exactly 6 numbers");
+    return;
+  }
+
+  if (!stake || stake <= 0) {
+    alert("Enter a valid stake");
+    return;
+  }
+
+  if (stake > balance) {
+    alert("Insufficient balance");
+    return;
+  }
+
+  // 1️⃣ Remove stake immediately
+  balance -= stake;
+
+  // 2️⃣ Generate winning numbers
+  let winningNumbers = [];
+  while (winningNumbers.length < 6) {
+    let rand = Math.floor(Math.random() * 49) + 1;
+    if (!winningNumbers.includes(rand)) {
+      winningNumbers.push(rand);
+    }
+  }
+
+  // 3️⃣ Count matches
+  let matches = selectedNumbers.filter(n =>
+    winningNumbers.includes(n)
+  ).length;
+
+  userNumbersText.textContent = selectedNumbers.join(", ");
+  winningNumbersText.textContent = winningNumbers.join(", ");
+
+  // 4️⃣ Win or Lose
+  if (matches >= 2) {
+    const winAmount = stake * 2;
+    balance += winAmount;
+    resultText.innerHTML = `🎉 YOU WIN ₦${winAmount} (Matched ${matches})`;
+  } else {
+    resultText.innerHTML = `😢 YOU LOSE (Matched ${matches})`;
+  }
+
+  // 🔄 AUTO RESET BALANCE IF EMPTY
+  if (balance <= 0) {
+    balance = START_BALANCE;
+    localStorage.setItem("balance", balance);
+    resultText.innerHTML += `<br>💸 Balance reset to ₦${START_BALANCE}`;
+  }
+
+  updateBalance();
+  stakeInput.value = "";
+}
+
+function updateBalance() {
+  balanceEl.textContent = balance;
+  localStorage.setItem("balance", balance);
+}
+
+
+</script>
+
+</body>
+</html>
